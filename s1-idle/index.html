@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Night Orchard: playtest</title>
+<style>
+:root{--bg:#0d1430;--panel:#18224a;--ink:#eef1ff;--dim:#a9b1d6;--glow:#ffd45c;--leaf:#5fd3a8;--accent:#ff7ab6}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#24306a 0%,var(--bg) 60%);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+main{max-width:520px;margin:0 auto;padding:16px 16px 96px}
+h1{font:700 22px/1.1 "Trebuchet MS",system-ui,sans-serif;margin:0;color:var(--dim)}
+.score{font:700 44px/1.05 "Trebuchet MS",system-ui,sans-serif;color:var(--glow);margin:6px 0 0;text-shadow:0 0 24px #ffd45c66}
+.rate{color:var(--dim);margin:0}
+.rate b{color:var(--leaf)}
+#tree{display:block;margin:4px auto 0;width:min(58vw,240px);height:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#tree:active{transform:scale(.97)}
+#tree:focus-visible{outline:3px solid var(--glow);border-radius:24px}
+.hint{text-align:center;color:var(--dim);margin:4px 0 12px;font-size:14px}
+.boost{width:100%;min-height:56px;border:0;border-radius:16px;font:700 17px "Trebuchet MS",system-ui,sans-serif;background:var(--accent);color:#2a0716;cursor:pointer}
+.boost[disabled]{background:#3a4378;color:var(--dim);cursor:default}
+.boost[hidden]{display:none}
+ul{list-style:none;padding:0;margin:16px 0 0;display:grid;gap:10px}
+li button{width:100%;display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:16px;border:2px solid #2c3770;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer;min-height:64px}
+li button[disabled]{opacity:.55;cursor:default}
+li button:not([disabled]):hover{border-color:var(--leaf)}
+li svg{width:44px;height:44px}
+.name{font:700 16px "Trebuchet MS",system-ui,sans-serif}
+.sub{display:block;color:var(--dim);font-size:13px}
+.cost{font:700 15px "Trebuchet MS",system-ui,sans-serif;color:var(--glow);white-space:nowrap}
+.own{font-size:13px;color:var(--leaf)}
+footer{color:var(--dim);font-size:13px;margin-top:24px}
+footer button{background:none;border:0;color:var(--glow);font:inherit;text-decoration:underline;cursor:pointer;padding:8px 0}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:#273266;border:2px solid var(--leaf);padding:10px 16px;border-radius:14px;max-width:92vw;z-index:20}
+.toast[hidden]{display:none}
+.sheet{position:fixed;inset:0;background:#050818d9;display:grid;place-items:center;padding:16px;z-index:30}
+.sheet[hidden]{display:none}
+.card{background:var(--panel);border-radius:20px;padding:20px;width:min(440px,100%);max-height:92vh;overflow:auto}
+.card h2{font:700 22px/1.2 "Trebuchet MS",system-ui,sans-serif;margin:0 0 8px}
+.bar{height:10px;border-radius:6px;background:#2c3770;overflow:hidden;margin:16px 0}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s linear}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button,.card .go,.card .no{min-height:44px;min-width:44px;padding:8px 14px;border-radius:12px;border:2px solid #3a4378;background:#222c5c;color:var(--ink);font:700 16px "Trebuchet MS",system-ui,sans-serif;cursor:pointer}
+.row button[aria-pressed=true]{background:var(--leaf);color:#06261a;border-color:var(--leaf)}
+.card .go{background:var(--glow);color:#2b2100;border-color:var(--glow)}
+.card .no{background:none}
+textarea{width:100%;min-height:64px;border-radius:12px;border:2px solid #3a4378;background:#0f1738;color:var(--ink);font:16px system-ui,sans-serif;padding:8px}
+label{display:block;margin:14px 0 6px;font-weight:700}
+.ask{position:fixed;left:12px;right:12px;bottom:12px;max-width:496px;margin:0 auto;background:#273266;border:2px solid var(--glow);border-radius:16px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;z-index:10}
+.ask[hidden]{display:none}
+.ask button{min-height:44px;border:0;border-radius:12px;background:var(--glow);color:#2b2100;font:700 16px "Trebuchet MS",system-ui,sans-serif;padding:0 14px;cursor:pointer}
+:focus-visible{outline:3px solid var(--glow);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}#tree:active{transform:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Night Orchard</h1>
+  <p class="score" id="glow">0 glow</p>
+  <p class="rate" id="rate">Tap the tree to gather glow</p>
+
+  <svg id="tree" viewBox="0 0 300 300" role="button" tabindex="0" aria-label="Tap the tree to gather glow">
+    <defs><radialGradient id="halo"><stop offset="0" stop-color="#ffd45c" stop-opacity=".5"/><stop offset="1" stop-color="#ffd45c" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="150" cy="130" r="130" fill="url(#halo)"/>
+    <path d="M140 290 C142 240 138 210 132 180 L168 180 C162 210 158 240 160 290Z" fill="#5a3b2a"/>
+    <circle cx="150" cy="110" r="78" fill="#2f8f72"/><circle cx="95" cy="140" r="52" fill="#267a62"/><circle cx="205" cy="140" r="52" fill="#267a62"/>
+    <g fill="#ffd45c"><circle cx="120" cy="90" r="9"/><circle cx="178" cy="72" r="8"/><circle cx="196" cy="130" r="9"/><circle cx="92" cy="146" r="8"/><circle cx="150" cy="140" r="10"/><circle cx="215" cy="160" r="7"/></g>
+  </svg>
+  <p class="hint" id="hint">Tap the tree. Spend glow on things that gather it for you.</p>
+
+  <button class="boost" id="boost" hidden>Watch a short ad: ×2 glow for 30 min</button>
+  <ul id="shop"></ul>
+
+  <footer>
+    <p>Anonymous test by a small game studio. We record taps, purchases and play time with a random id stored in your browser. No names, e-mails or IP addresses. Players 18+. Your progress is saved in this browser: come back later and see what grew.</p>
+    <button id="feedback-link">Give feedback</button>
+  </footer>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<div class="ask" id="ask" hidden><span>Help us with 4 quick questions?</span><button id="ask-open">Sure</button></div>
+
+<div class="sheet" id="ad" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="ad-title">
+    <h2 id="ad-title">Test ad</h2>
+    <p>This is a playtest: no real ad is shown. In the real game a short video would play here.</p>
+    <div class="bar"><i id="ad-bar"></i></div>
+    <p id="ad-left">5 s</p>
+    <button class="no" id="ad-close">Close without the boost</button>
+  </div>
+</div>
+
+<div class="sheet" id="survey" hidden>
+  <form class="card" id="survey-form" role="dialog" aria-modal="true" aria-labelledby="survey-title">
+    <h2 id="survey-title">Four quick questions</h2>
+    <p>Please do not type your name or contact details.</p>
+    <label id="q1">Would you play this again tomorrow?</label>
+    <div class="row" role="group" aria-labelledby="q1" data-q="again">
+      <button type="button" data-v="1">1 no</button><button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button><button type="button" data-v="5">5 yes</button>
+    </div>
+    <label id="q2">Do you usually play idle or incremental games?</label>
+    <div class="row" role="group" aria-labelledby="q2" data-q="habit">
+      <button type="button" data-v="often">Often</button><button type="button" data-v="sometimes">Sometimes</button><button type="button" data-v="never">Never</button>
+    </div>
+    <label for="liked">What did you like?</label>
+    <textarea id="liked" maxlength="400"></textarea>
+    <label for="stop">What would make you stop playing?</label>
+    <textarea id="stop" maxlength="400"></textarea>
+    <div class="row" style="margin-top:16px">
+      <button type="submit" class="go">Send</button><button type="button" class="no" id="survey-close">Not now</button>
+    </div>
+  </form>
+</div>
+
+<script src="../events.js"></script>
+<script>
+{
+  const T = "a";
+  const PRODUCERS = [
+    { id: "seed", name: "Glow seedling", base: 10, rate: 0.5, color: "#5fd3a8" },
+    { id: "lantern", name: "Lantern tree", base: 120, rate: 4, color: "#ffd45c" },
+    { id: "well", name: "Moon well", base: 1400, rate: 30, color: "#9ab8ff" },
+    { id: "loom", name: "Star loom", base: 16000, rate: 220, color: "#ff7ab6" },
+    { id: "comet", name: "Comet garden", base: 200000, rate: 1800, color: "#c69bff" }
+  ];
+  const TAP_COST = 50, BOOST_MS = 30 * 60 * 1000, AD_SECONDS = 5, AWAY_CAP_H = 2, AWAY_SHARE = 0.5;
+  const KEY = "night-orchard-v1";
+  const $ = id => document.getElementById(id);
+
+  const fresh = () => ({ glow: 0, total: 0, own: {}, tap: 1, boostUntil: 0, seen: Date.now(),
+                         active: 0, asked: false, answered: false, offerSeen: false, sessions: 0 });
+  let s;
+  try { s = Object.assign(fresh(), JSON.parse(localStorage.getItem(KEY)) || {}); } catch { s = fresh(); }
+  const save = () => { s.seen = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(s)); } catch {} };
+
+  const fmt = (n, exact) => {
+    if (n < 1000) return exact && n < 100 && !Number.isInteger(n) ? n.toFixed(1) : Math.floor(n).toString();
+    const u = ["K", "M", "B", "T"]; let i = -1;
+    while (n >= 1000 && i < u.length - 1) { n /= 1000; i++; }
+    return n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0) + u[i];
+  };
+  const cost = p => Math.ceil(p.base * 1.15 ** (s.own[p.id] || 0));
+  const tapCost = () => Math.ceil(TAP_COST * 3 ** (s.tap - 1));
+  const boosted = () => Date.now() < s.boostUntil;
+  const rate = () => PRODUCERS.reduce((a, p) => a + p.rate * (s.own[p.id] || 0), 0) * (boosted() ? 2 : 1);
+  const owned = () => PRODUCERS.reduce((a, p) => a + (s.own[p.id] || 0), 0);
+  const earn = n => { s.glow += n; s.total += n; };
+
+  function toast(text) {
+    const t = $("toast"); t.textContent = text; t.hidden = false;
+    clearTimeout(toast.timer); toast.timer = setTimeout(() => t.hidden = true, 3500);
+  }
+
+  // session start and progress while away
+  s.sessions++;
+  const away = (Date.now() - s.seen) / 1000;
+  Events.send(T, "session", `n=${s.sessions};away_min=${s.sessions > 1 ? Math.round(away / 60) : 0}`);
+  if (s.sessions > 1 && away > 60) {
+    const base = PRODUCERS.reduce((a, p) => a + p.rate * (s.own[p.id] || 0), 0);
+    const gained = base * Math.min(away, AWAY_CAP_H * 3600) * AWAY_SHARE;
+    if (gained >= 1) { earn(gained); toast(`While you were away the orchard gathered ${fmt(gained)} glow`); }
+  }
+
+  // shop
+  const icon = c => `<svg viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="20" fill="${c}" opacity=".25"/><circle cx="22" cy="22" r="11" fill="${c}"/></svg>`;
+  function drawShop() {
+    const rows = PRODUCERS.map((p, i) => {
+      const n = s.own[p.id] || 0;
+      if (i > 0 && !(s.own[PRODUCERS[i - 1].id] > 0) && n === 0) return "";
+      return `<li><button data-buy="${p.id}">${icon(p.color)}<span><span class="name">${p.name}</span>
+        <span class="sub">+${fmt(p.rate, true)} glow/s each · <span class="own">owned ${n}</span></span></span>
+        <span class="cost">${fmt(cost(p))}</span></button></li>`;
+    });
+    rows.push(`<li><button data-buy="tap">${icon("#ffffff")}<span><span class="name">Brighter hands</span>
+      <span class="sub">Each tap gives ${fmt(s.tap * 2)} instead of ${fmt(s.tap)}</span></span>
+      <span class="cost">${fmt(tapCost())}</span></button></li>`);
+    $("shop").innerHTML = rows.join("");
+    refresh();
+  }
+  function refresh() {
+    for (const b of $("shop").querySelectorAll("button")) {
+      const id = b.dataset.buy;
+      b.disabled = s.glow < (id === "tap" ? tapCost() : cost(PRODUCERS.find(p => p.id === id)));
+    }
+  }
+  $("shop").addEventListener("click", e => {
+    const b = e.target.closest("button[data-buy]"); if (!b || b.disabled) return;
+    const id = b.dataset.buy;
+    if (id === "tap") {
+      s.glow -= tapCost(); s.tap++; Events.send(T, "buy", `tap;${s.tap}`);
+    } else {
+      const p = PRODUCERS.find(x => x.id === id);
+      s.glow -= cost(p); s.own[id] = (s.own[id] || 0) + 1;
+      Events.send(T, "buy", `${id};${s.own[id]};total=${owned()}`);
+    }
+    save(); drawShop(); draw();
+  });
+
+  // tapping
+  let taps = 0;
+  function tap() {
+    earn(s.tap); taps++;
+    if (taps === 1 || taps % 50 === 0) Events.send(T, "taps", taps);
+    draw(); refresh();
+  }
+  $("tree").addEventListener("click", tap);
+  $("tree").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); tap(); } });
+
+  // rewarded boost (simulated ad)
+  const boost = $("boost");
+  let adTimer = null;
+  function drawBoost() {
+    boost.hidden = owned() === 0;
+    if (!boost.hidden && !s.offerSeen) { s.offerSeen = true; Events.send(T, "ad_offer_seen", owned()); save(); }
+    if (boosted()) {
+      const m = Math.ceil((s.boostUntil - Date.now()) / 60000);
+      boost.disabled = true; boost.textContent = `×2 glow active: ${m} min left`;
+    } else { boost.disabled = false; boost.textContent = "Watch a short ad: ×2 glow for 30 min"; }
+  }
+  boost.addEventListener("click", () => {
+    if (boosted()) return;
+    Events.send(T, "ad_start", owned());
+    $("ad").hidden = false; $("ad-close").focus();
+    const t0 = Date.now();
+    adTimer = setInterval(() => {
+      const f = Math.min(1, (Date.now() - t0) / (AD_SECONDS * 1000));
+      $("ad-bar").style.width = (f * 100) + "%";
+      $("ad-left").textContent = f < 1 ? `${Math.ceil(AD_SECONDS * (1 - f))} s` : "Done";
+      if (f >= 1) {
+        clearInterval(adTimer); $("ad").hidden = true; $("ad-bar").style.width = "0";
+        s.boostUntil = Date.now() + BOOST_MS; Events.send(T, "ad_done", owned()); save();
+        toast("×2 glow for 30 minutes"); drawBoost(); boost.focus();
+      }
+    }, 100);
+  });
+  $("ad-close").addEventListener("click", () => {
+    clearInterval(adTimer); $("ad").hidden = true; $("ad-bar").style.width = "0";
+    Events.send(T, "ad_cancel", owned()); boost.focus();
+  });
+
+  // survey
+  const answers = {};
+  function openSurvey(from) { $("ask").hidden = true; $("survey").hidden = false; Events.send(T, "survey_open", from); }
+  for (const g of document.querySelectorAll("[data-q]")) {
+    g.addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b) return;
+      for (const x of g.querySelectorAll("button")) x.setAttribute("aria-pressed", x === b);
+      answers[g.dataset.q] = b.dataset.v;
+    });
+  }
+  $("survey-form").addEventListener("submit", e => {
+    e.preventDefault();
+    Events.send(T, "q_again", answers.again || "");
+    Events.send(T, "q_habit", answers.habit || "");
+    if ($("liked").value.trim()) Events.send(T, "q_liked", $("liked").value.trim());
+    if ($("stop").value.trim()) Events.send(T, "q_stop", $("stop").value.trim());
+    s.answered = true; save();
+    $("survey").hidden = true; e.target.reset(); toast("Thank you! Keep playing if you like.");
+  });
+  $("survey-close").addEventListener("click", () => { $("survey").hidden = true; Events.send(T, "survey_skip", ""); });
+  $("ask-open").addEventListener("click", () => openSurvey("prompt"));
+  $("feedback-link").addEventListener("click", () => openSurvey("footer"));
+
+  // active minutes: visible page with an interaction in the last 60 s
+  let lastInput = Date.now();
+  for (const ev of ["pointerdown", "keydown"]) addEventListener(ev, () => lastInput = Date.now(), true);
+  setInterval(() => {
+    if (document.visibilityState !== "visible" || Date.now() - lastInput > 60000) return;
+    s.active++;
+    if (s.active % 4 === 0) Events.send(T, "active_min", s.active / 4);
+    if (s.active === 20 && !s.answered && !s.asked) { s.asked = true; $("ask").hidden = false; }
+    save();
+  }, 15000);
+
+  // loop
+  function draw() {
+    $("glow").textContent = `${fmt(s.glow)} glow`;
+    const r = rate();
+    $("rate").innerHTML = r > 0 ? `<b>+${fmt(r, true)}</b> glow per second${boosted() ? " (×2 boost)" : ""}` : "Tap the tree to gather glow";
+    $("hint").hidden = owned() > 2;
+  }
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(1, (now - last) / 1000); last = now;
+    const r = rate(); if (r > 0) earn(r * dt);
+    draw();
+    requestAnimationFrame(frame);
+  }
+  setInterval(() => { refresh(); drawBoost(); }, 500);
+  setInterval(save, 5000);
+  addEventListener("pagehide", () => { Events.send(T, "leave", `active_min=${(s.active / 4).toFixed(2)};glow=${Math.floor(s.total)}`); save(); });
+
+  drawShop(); drawBoost(); draw(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

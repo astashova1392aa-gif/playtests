@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which game should we make next?</title>
+<style>
+:root{color-scheme:light;--bg:#fff6ec;--ink:#24180f;--dim:#6d5a4a;--card:#ffffff;--line:#f0dcc6;--accent:#ef5a3c;--ok:#1f8a5b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:0 auto;padding:24px 16px 48px}
+h1{font:700 clamp(30px,6vw,46px)/1.05 "Trebuchet MS",system-ui,sans-serif;margin:0 0 8px}
+.lead{max-width:640px;color:var(--dim);margin:0 0 20px;font-size:17px}
+#cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+article{background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:8px}
+article h2{font:700 22px/1.15 "Trebuchet MS",system-ui,sans-serif;margin:0}
+article p{margin:0}
+article ul{margin:4px 0 8px;padding-left:20px;color:var(--dim)}
+article button{margin-top:auto;min-height:48px;border:0;border-radius:14px;background:var(--accent);color:#fff;font:700 17px "Trebuchet MS",system-ui,sans-serif;cursor:pointer}
+article button[aria-pressed=true]{background:var(--ok)}
+.thanks{color:var(--ok);font-weight:700;font-size:14px}
+.thanks[hidden]{display:none}
+form{margin-top:28px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;max-width:640px}
+form h2{font:700 24px/1.2 "Trebuchet MS",system-ui,sans-serif;margin:0 0 4px}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-weight:700;margin-bottom:6px}
+.opt{display:flex;gap:10px;align-items:center;min-height:44px}
+.opt input{width:22px;height:22px;accent-color:var(--accent)}
+label{font-weight:400}
+textarea{width:100%;min-height:72px;border-radius:12px;border:2px solid var(--line);font:16px system-ui,sans-serif;padding:8px;margin-top:6px}
+.send{margin-top:16px;min-height:48px;padding:0 22px;border:0;border-radius:14px;background:var(--ink);color:#fff;font:700 17px "Trebuchet MS",system-ui,sans-serif;cursor:pointer}
+#done{color:var(--ok);font-weight:700}
+#done[hidden]{display:none}
+footer{color:var(--dim);font-size:13px;margin-top:28px;max-width:640px}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Which game should we make next?</h1>
+  <p class="lead">We are a small studio choosing our next free phone game. None of these exist yet. Tap "I'd play this" on every idea you would try. It takes a minute.</p>
+  <div id="cards"></div>
+
+  <form id="fav">
+    <h2>One more step</h2>
+    <fieldset id="pick"><legend>Which one would you try first?</legend></fieldset>
+    <fieldset>
+      <legend>Do you play games on your phone most days?</legend>
+      <div class="opt"><input type="radio" name="daily" id="daily-yes" value="yes"><label for="daily-yes">Yes</label></div>
+      <div class="opt"><input type="radio" name="daily" id="daily-no" value="no"><label for="daily-no">No</label></div>
+    </fieldset>
+    <fieldset>
+      <legend><label for="why">Why that one? (optional, no names or contacts please)</label></legend>
+      <textarea id="why" maxlength="400"></textarea>
+    </fieldset>
+    <button class="send" type="submit">Send</button>
+    <p id="done" role="status" hidden>Thank you! That really helps.</p>
+  </form>
+
+  <footer>Anonymous test by a small game studio. We record which buttons you tap, with a random id stored in your browser. No names, e-mails or IP addresses. For adults 18+. No game here is released, and we will not contact you.</footer>
+</main>
+
+<script src="../events.js"></script>
+<script>
+{
+  const T = "b";
+  // Same structure and length for every pitch: text only, so no idea wins by its picture (TESTS.md).
+  const PITCHES = [
+    { id: "s2-sort", seg: "S2", name: "Tidy Shelves",
+      text: "Slide jars of bright sweets between shelves until every shelf holds one colour.",
+      points: ["Levels take two minutes", "No timers, no way to lose", "New shelf shapes every few levels"] },
+    { id: "s2-thread", seg: "S2", name: "Calm Threads",
+      text: "Move pegs to untangle glowing threads until no two threads cross.",
+      points: ["One puzzle per coffee break", "Soft sounds, no pressure", "Hundreds of hand-checked puzzles"] },
+    { id: "s1-idle", seg: "S1", name: "Night Orchard",
+      text: "Grow a glowing orchard that keeps gathering light while you are away.",
+      points: ["Check in for a minute or two", "Plan which tree to plant next", "Watch the numbers climb"] },
+    { id: "s3-merge", seg: "S3", name: "Harbour Bakery",
+      text: "Merge flour, fruit and sugar into cakes to restore a seaside bakery.",
+      points: ["Relaxed, no time limits", "Decorate room by room", "New recipes every week"] }
+  ];
+  const $ = id => document.getElementById(id);
+  const order = PITCHES.map(p => [Math.random(), p]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
+
+  $("cards").innerHTML = order.map(p => `
+    <article>
+      <h2>${p.name}</h2>
+      <p>${p.text}</p>
+      <ul>${p.points.map(x => `<li>${x}</li>`).join("")}</ul>
+      <p class="thanks" id="t-${p.id}" hidden>Thanks! This game doesn't exist yet: your tap helps us decide.</p>
+      <button data-id="${p.id}" aria-pressed="false">I'd play this</button>
+    </article>`).join("");
+  $("pick").insertAdjacentHTML("beforeend", order.map(p => `
+    <div class="opt"><input type="radio" name="first" id="f-${p.id}" value="${p.id}"><label for="f-${p.id}">${p.name}</label></div>`).join(""));
+
+  Events.send(T, "view", order.map(p => p.id).join(","));
+
+  $("cards").addEventListener("click", e => {
+    const b = e.target.closest("button[data-id]"); if (!b) return;
+    const on = b.getAttribute("aria-pressed") !== "true";
+    b.setAttribute("aria-pressed", on);
+    b.textContent = on ? "Added ✓" : "I'd play this";
+    $("t-" + b.dataset.id).hidden = !on;
+    Events.send(T, on ? "click" : "unclick", b.dataset.id);
+  });
+
+  let sent = false;
+  $("fav").addEventListener("submit", e => {
+    e.preventDefault();
+    const first = document.querySelector("input[name=first]:checked");
+    const daily = document.querySelector("input[name=daily]:checked");
+    if (!first) { $("pick").querySelector("input").focus(); return; }
+    if (sent) Events.send(T, "resend", "");
+    Events.send(T, "fav", first.value);
+    if (daily) Events.send(T, "daily", daily.value);
+    if ($("why").value.trim()) Events.send(T, "why", $("why").value.trim());
+    sent = true; $("done").hidden = false;
+  });
+}
+</script>
+</body>
+</html>
