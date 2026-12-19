@@ -1,7 +1,7 @@
 // Anonymous event logging for studio playtests (see TESTS.md, "Privacy and honesty").
 // ENDPOINT: the URL of the owner's Google Apps Script web app (events.gs). Empty = log locally only.
 // Open a page with #debug to see the events on screen.
-const ENDPOINT = "";
+const ENDPOINT = "https://script.google.com/macros/s/AKfycbxNfbkqlBD3Kf1pvjHCoB-5zVP_dxaa1ZU0v81KPhw6Exr7pjlJCYdwJQ_fi09btusXWw/exec";
 
 const Events = (() => {
   const KEY = "studio-test-id";
